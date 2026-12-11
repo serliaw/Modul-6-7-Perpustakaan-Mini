@@ -2,22 +2,24 @@ package com.serlia.perpustakaanmini.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+
 import com.serlia.perpustakaanmini.model.Book
 
 @Composable
@@ -25,11 +27,10 @@ fun BookListScreen(
     books: List<Book>,
     searchQuery: String,
     favoriteIds: Set<String>,
-    onlyAvailable: Boolean,
-    onOnlyAvailableChange: (Boolean) -> Unit,
     onQueryChange: (String) -> Unit,
     onBookClick: (String) -> Unit,
-    onToggleFavorite: (String) -> Unit
+    onToggleFavorite: (String) -> Unit,
+    onAddBook: () -> Unit
 ) {
 
     Column(
@@ -37,13 +38,19 @@ fun BookListScreen(
             .fillMaxSize()
             .padding(16.dp),
 
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
 
         Text(
             "Katalog Buku",
             style = MaterialTheme.typography.headlineSmall
         )
+
+        Button(
+            onClick = onAddBook
+        ) {
+            Text("+ Tambah Buku")
+        }
 
         OutlinedTextField(
             value = searchQuery,
@@ -55,24 +62,11 @@ fun BookListScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        // Filter hanya buku yang tersedia
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-
-            Checkbox(
-                checked = onlyAvailable,
-                onCheckedChange = onOnlyAvailableChange
-            )
-
-            Text("Hanya tersedia")
-        }
-
         Text("${books.size} buku ditemukan")
 
         if (books.isEmpty()) {
 
-            Text("Tidak ada buku yang sesuai pencarian.")
+            Text("Belum ada buku atau hasil pencarian kosong.")
 
         } else {
 
@@ -99,7 +93,7 @@ fun BookListScreen(
                             )
 
                             Text(
-                                "${book.author} • ${book.category} • stok: ${book.stock}"
+                                "${book.author} | ${book.category} | stok ${book.stock}"
                             )
 
                             Button(
@@ -107,7 +101,7 @@ fun BookListScreen(
                                     onBookClick(book.id)
                                 }
                             ) {
-                                Text("Lihat Detail")
+                                Text("Detail / Edit")
                             }
 
                             Button(

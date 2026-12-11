@@ -1,4 +1,3 @@
-
 package com.serlia.perpustakaanmini.viewmodel
 
 import com.serlia.perpustakaanmini.model.Book
@@ -11,28 +10,21 @@ data class LibraryUiState(
 
     val favoriteIds: Set<String> = emptySet(),
 
-    // Filter buku yang tersedia
-    val onlyAvailable: Boolean = false
+    val isLoading: Boolean = true
 
 ) {
 
     val visibleBooks: List<Book>
-        get() = books.filter { book ->
+        get() = books.filter {
 
-            val matchesSearch =
-                book.title.contains(
-                    searchQuery,
-                    ignoreCase = true
-                ) ||
-                        book.author.contains(
-                            searchQuery,
-                            ignoreCase = true
-                        )
-
-            val matchesStock =
-                !onlyAvailable || book.stock > 0
-
-            matchesSearch && matchesStock
+            it.title.contains(
+                searchQuery,
+                ignoreCase = true
+            ) ||
+                    it.author.contains(
+                        searchQuery,
+                        ignoreCase = true
+                    )
         }
 
     val favoriteBooks: List<Book>
