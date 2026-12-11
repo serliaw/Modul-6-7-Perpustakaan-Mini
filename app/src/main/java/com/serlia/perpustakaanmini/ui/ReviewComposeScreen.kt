@@ -25,7 +25,8 @@ fun ReviewComposeScreen () {
             Text("Jetpack Compose")
         }
         Button(onClick = {
-            Toast.makeText(context, "Tombol Compose diklik", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Tombol Compose diklik",
+                Toast.LENGTH_SHORT).show()
         }) { Text("Coba Tombol") }
 
     }
