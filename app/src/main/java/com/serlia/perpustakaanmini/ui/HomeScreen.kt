@@ -12,13 +12,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+
 @Composable
 fun HomeScreen(
     totalBooks: Int,
     totalFavorites: Int,
     onOpenCatalog: () -> Unit,
     onAddBook: () -> Unit,
-    onSeedDemo: () -> Unit
+    onSeedDemo: () -> Unit,
+    onTestNotification: () -> Unit
 ) {
 
     Column(
@@ -65,5 +67,12 @@ fun HomeScreen(
         Text(
             "Data sekarang disimpan di Room dan tetap ada setelah aplikasi ditutup."
         )
+
+        Button(
+            onClick = onTestNotification,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Uji Notifikasi Lokal")
+        }
     }
 }

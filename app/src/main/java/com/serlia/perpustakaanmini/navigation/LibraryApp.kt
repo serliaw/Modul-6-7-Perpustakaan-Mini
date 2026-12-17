@@ -37,6 +37,20 @@ import com.serlia.perpustakaanmini.ui.OnlineBookDetailScreen
 import com.serlia.perpustakaanmini.viewmodel.OnlineCatalogViewModel
 import com.serlia.perpustakaanmini.viewmodel.OnlineCatalogViewModelFactory
 
+//Modul 7
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.serlia.perpustakaanmini.notifications.LibraryNotifier
+
+
 private const val HOME = "home"
 private const val CATALOG = "catalog"
 private const val FAVORITES = "favorites"
@@ -62,7 +76,8 @@ private val mainTabs = listOf(
 
 @Composable
 fun LibraryApp() {
-    val appContext = LocalContext.current.applicationContext
+    val context = LocalContext.current
+    val appContext = context.applicationContext
 
     val repository = remember(appContext) {
         BookRepository(
@@ -91,6 +106,44 @@ fun LibraryApp() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+
+    fun showMessage(message: String) {
+        coroutineScope.launch {
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    var pendingMessage by remember {
+        mutableStateOf<Pair<String, String>?>(null)
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val info = pendingMessage
+        pendingMessage = null
+
+        if (granted && info != null) {
+            LibraryNotifier.show(context, info.first, info.second)
+        } else if (!granted) {
+            showMessage("Izin notifikasi ditolak; aplikasi tetap berjalan")
+        }
+    }
+
+    fun notifyOrRequest(title: String, message: String) {
+        if (LibraryNotifier.hasPermission(context)) {
+            LibraryNotifier.show(context, title, message)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pendingMessage = title to message
+            permissionLauncher.launch(
+                Manifest.permission.POST_NOTIFICATIONS
+            )
+        }
+    }
+
+
     fun navigateTab(route: String) {
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) {
@@ -102,15 +155,17 @@ fun LibraryApp() {
     }
 
     MaterialTheme {
-        Scaffold(bottomBar = {
-            if (mainTabs.any { it.route == currentRoute }) {
-                NavigationBar {
-                    mainTabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = currentRoute == tab.route,
-                            onClick = { navigateTab(tab.route) },
-                            icon = { Text(tab.marker) },
-                            label = { Text(tab.label) }
+        Scaffold(
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            bottomBar = {
+                if (mainTabs.any { it.route == currentRoute }) {
+                    NavigationBar {
+                        mainTabs.forEach { tab ->
+                            NavigationBarItem(
+                                selected = currentRoute == tab.route,
+                                onClick = { navigateTab(tab.route) },
+                                icon = { Text(tab.marker) },
+                                label = { Text(tab.label) }
                         )
                     }
                 }
@@ -129,7 +184,14 @@ fun LibraryApp() {
                         totalFavorites = state.favoriteBooks.size,
                         onOpenCatalog = { navigateTab(CATALOG) },
                         onAddBook = { navController.navigate("form") },
-                        onSeedDemo = vm::loadDemoBooks
+                        onSeedDemo = vm::loadDemoBooks,
+                        onTestNotification = {
+                            notifyOrRequest(
+                                "Demo Perpustakaan",
+                                "Notifikasi lokal sudah aktif"
+                            )
+                            showMessage("Perintah notifikasi diproses")
+                        }
                     )
                 }
 
@@ -211,10 +273,26 @@ fun LibraryApp() {
                         onEdit = {
                             navController.navigate("form?bookId=$it")
                         },
-                        onDelete = {
-                            vm.deleteBook(it)
-                            navController.popBackStack()
+
+                        onDelete = { id ->
+                            val deletedTitle = book?.title ?: "Buku"
+
+                            vm.deleteBookWithResult(
+                                bookId = id,
+                                onSuccess = {
+                                    showMessage("Buku berhasil dihapus")
+                                    notifyOrRequest(
+                                        "Buku dihapus",
+                                        "$deletedTitle berhasil dihapus"
+                                    )
+                                    navController.popBackStack()
+                                },
+                                onFailure = { message ->
+                                    showMessage(message)
+                                }
+                            )
                         },
+
                         onToggleFavorite = vm::toggleFavorite
                     )
                 }
@@ -245,10 +323,24 @@ fun LibraryApp() {
                     } else {
                         BookFormScreen(
                             book = selected,
-                            onSave = {
-                                vm.saveBook(it)
-                                navController.popBackStack()
+
+                            onSave = { book ->
+                                vm.saveBookWithResult(
+                                    book = book,
+                                    onSuccess = {
+                                        showMessage("Buku berhasil disimpan")
+                                        notifyOrRequest(
+                                            "Buku tersimpan",
+                                            "${book.title} berhasil disimpan"
+                                        )
+                                        navController.popBackStack()
+                                    },
+                                    onFailure = { message ->
+                                        showMessage(message)
+                                    }
+                                )
                             },
+
                             onCancel = {
                                 navController.popBackStack()
                             }
